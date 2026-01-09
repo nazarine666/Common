@@ -5,7 +5,7 @@ import xml.etree.ElementTree as ET
 from Debugger import *
 
 class ConfigFile(object):
-    def __init__(self,filename = None,path = None,autoCommit = True,rootNodeName='root'):
+    def __init__(self,filename = None,path = None,newExtension='xml',autoCommit = True,rootNodeName='root'):
         DebugFunctionEntry()
         self.autoCommit = autoCommit;
         self.rootNodeName = rootNodeName
@@ -16,7 +16,7 @@ class ConfigFile(object):
             filename = os.path.basename(executable)
 
         filename,extension = os.path.splitext(filename)
-        self.configFilename = os.path.join(path,'%s.xml' % (filename))
+        self.configFilename = os.path.join(path,'%s.%s' % (filename,newExtension))
 
         self.Load()
         DebugFunctionLeave()
