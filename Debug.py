@@ -1,6 +1,10 @@
 import inspect
 import os
 import sys
+# This is the preferred debugger module
+# function level
+#	MIN = always debug this
+#	MAX = only debug if debug level at max
 
 DEBUG_LEVEL_MIN		= 0
 DEBUG_LEVEL_MED		= 5
@@ -337,4 +341,28 @@ def DEBUG_LEAVE(level=DEBUG_LEVEL_MIN):
 	DEBUG(message='Leave',printPrefix = True,level=level)
 
 def DEBUG_LEAVE_MESSAGE(message,level=DEBUG_LEVEL_MIN):
+	DEBUG(message='Leave:%s' % (str(message)),printPrefix = True,level=level)
+
+def DEBUG_ENTRY_MED(level=DEBUG_LEVEL_MED):
+	DEBUG(message='Entry',printPrefix = True,level=level)
+
+def DEBUG_ENTRY_MESSAGE_MED(message,level=DEBUG_LEVEL_MED):
+	DEBUG(message='Entry:%s' % (str(message)),printPrefix = True,level=level)
+
+def DEBUG_LEAVE_MED(level=DEBUG_LEVEL_MED):
+	DEBUG(message='Leave',printPrefix = True,level=level)
+
+def DEBUG_LEAVE_MESSAGE_MED(message,level=DEBUG_LEVEL_MED):
+	DEBUG(message='Leave:%s' % (str(message)),printPrefix = True,level=level)
+
+def DEBUG_ENTRY_MAX(level=DEBUG_LEVEL_MAX):
+	DEBUG(message='Entry',printPrefix = True,level=level)
+
+def DEBUG_ENTRY_MESSAGE_MAX(message,level=DEBUG_LEVEL_MAX):
+	DEBUG(message='Entry:%s' % (str(message)),printPrefix = True,level=level)
+
+def DEBUG_LEAVE_MAX(level=DEBUG_LEVEL_MAX):
+	DEBUG(message='Leave',printPrefix = True,level=level)
+
+def DEBUG_LEAVE_MESSAGE_MAX(message,level=DEBUG_LEVEL_MAX):
 	DEBUG(message='Leave:%s' % (str(message)),printPrefix = True,level=level)
