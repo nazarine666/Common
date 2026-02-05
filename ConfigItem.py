@@ -13,6 +13,9 @@ class ConfigItem(object):
         self.defaultValue = defaultValue
         self.variableType = variableType
 
+    def GetVariableType(self):
+        return self.variableType
+
     def ReadStringValue(self):
         return self.configFile.ReadStringValue(self.path,self.defaultValue)
 

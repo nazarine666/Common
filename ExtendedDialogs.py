@@ -147,6 +147,7 @@ class LabelledCtrlGrid(wx.Panel):
         self.__mainSizer.SetFlexibleDirection(wx.HORIZONTAL)
 
         self.__rowInfo=[]
+        self.SetSizerAndFit(self.__mainSizer)
 
     def AddCtrl(self,label,ctrl):
         staticText = wx.StaticText(self,wx.ID_ANY,label)
@@ -162,6 +163,7 @@ class LabelledCtrlGrid(wx.Panel):
         #self.__mainSizer.AddStretchSpacer()
 
         self.SetSizerAndFit(self.__mainSizer)
+        self.Layout()
 
     def AddSpacer(self,value):
         self.__mainSizer.AddSpacer(value)
