@@ -113,6 +113,18 @@ class ConfigFile(object):
 
         return value
 
+    def ReadFloatValue(self,path,default=None,readOnly=False):
+        value = self.ReadStringValue(path,default,readOnly)
+        if (value is None):
+            return default
+
+        try:
+            value = float(value)
+        except ValueError:
+            value = None
+
+        return value
+
     def ReadBooleanValue(self,path,default=None,readOnly=False):
         value = self.ReadStringValue(path,default,readOnly)
         if (value is None):

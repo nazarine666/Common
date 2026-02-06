@@ -25,6 +25,9 @@ class ConfigItem(object):
     def ReadIntegerValue(self):
         return self.configFile.ReadIntegerValue(self.path,self.defaultValue)
 
+    def ReadFloatValue(self):
+        return self.configFile.ReadFloatValue(self.path,self.defaultValue)
+
     def WriteIntegerValue(self,value):
         return self.configFile.WriteIntegerValue(self.path,value)
 
