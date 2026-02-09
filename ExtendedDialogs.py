@@ -136,6 +136,8 @@ class LabelledCtrl(wx.Panel):
 class LabelledCtrlGrid(wx.Panel):
     def __init__(self,parent,labelBeforeCtrl = True,id=wx.ID_ANY,position=wx.DefaultPosition,size=wx.DefaultSize,style=wx.TAB_TRAVERSAL,name=''):
         super().__init__(parent,id,position,size,style,name)
+        self.__labels=[]
+        self.__ctrls=[]
 
         self.__labelBeforeCtrl = labelBeforeCtrl
         self.__mainSizer = wx.FlexGridSizer(cols=2)
@@ -151,6 +153,8 @@ class LabelledCtrlGrid(wx.Panel):
 
     def AddCtrl(self,label,ctrl):
         staticText = wx.StaticText(self,wx.ID_ANY,label)
+        self.__labels.append(staticText)
+        self.__ctrls.append(ctrl)
         if (self.__labelBeforeCtrl):
             self.__mainSizer.Add(staticText)
             self.__mainSizer.Add(ctrl,0,wx.ALL|wx.EXPAND)
@@ -165,6 +169,24 @@ class LabelledCtrlGrid(wx.Panel):
         self.SetSizerAndFit(self.__mainSizer)
         self.Layout()
 
+    def SetLabel(self,rowIndex,label):
+        labelCtrl = self.__labels[rowIndex]
+        labelCtrl.SetLabel(label)
+
+    def HideRow(self,rowIndex):
+        labelCtrl = self.__labels[rowIndex]
+        ctrl = self.__ctrls[rowIndex]
+
+        labelCtrl.Hide()
+        ctrl.Hide()
+
+    def ShowRow(self,rowIndex):
+        labelCtrl = self.__labels[rowIndex]
+        ctrl = self.__ctrls[rowIndex]
+
+        labelCtrl.Show()
+        ctrl.Show()
+
     def AddSpacer(self,value):
         self.__mainSizer.AddSpacer(value)
         self.__mainSizer.AddSpacer(value)
@@ -175,6 +197,8 @@ class LabelledCtrlGrid(wx.Panel):
     def ClearRows(self):
         self.__mainSizer.Clear(delete_windows=True)
         self.__rowInfo = []
+        self.__labels = []
+        self.__ctrls = []
 
     def GetControlAtPosition(self,position):
         targetX = position.x
