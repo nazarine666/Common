@@ -545,23 +545,45 @@ class ConfigSplitterWindow(wx.SplitterWindow):
     def __init__(self,configItem,parent):
         super().__init__(parent,wx.ID_ANY)
         self.SetConfigItem(configItem)
+        self.__isReady = False
 
         self.Bind(wx.EVT_SPLITTER_SASH_POS_CHANGED,self.OnSashChanged)
 
     def OnSashChanged(self,event):
+        if not self.__isReady:
+            event.Skip()
+            return
         currentSashPosition = self.GetSashPosition()
         self.__configItem.WriteIntegerValue(currentSashPosition)
+        print('Sash position changed to %d' % (currentSashPosition))
+
+    def SetSubWindowsVerticalSplit(self,window1,window2):
+        self.SetSubWindows(window1,window2,True)
+
+    def SetSubWindowsHorizontalSplit(self,window1,window2):
+        self.SetSubWindows(window1,window2,False)
 
     def SetSubWindows(self,window1,window2,verticalSplit):
         window1.Reparent(self)
         window2.Reparent(self)
 
         sashPosition = self.__configItem.ReadIntegerValue()
+        if sashPosition is None:
+            sashPosition = 0
+        print('Sash position read from config: %d' % (sashPosition))
 
         if (verticalSplit):
             self.SplitVertically(window1,window2,sashPosition)
         else:
             self.SplitHorizontally(window1,window2,sashPosition)
+
+        print('Sash position set to %d' % (self.GetSashPosition()))
+
+        def MakeReady():
+            self.SetSashPosition(sashPosition)
+            self.__isReady = True
+
+        wx.CallAfter(MakeReady)
 
     def SetConfigItem(self,configItem):
         self.__configItem = configItem
