@@ -541,3 +541,27 @@ class ConfigCheckBox(wx.CheckBox):
         value = self.__configItem.ReadBooleanValue()
         self.SetPath(value)
 
+class ConfigSplitterWindow(wx.SplitterWindow):
+    def __init__(self,configItem,parent):
+        super().__init__(parent,wx.ID_ANY)
+        self.SetConfigItem(configItem)
+
+        self.Bind(wx.EVT_SPLITTER_SASH_POS_CHANGED,self.OnSashChanged)
+
+    def OnSashChanged(self,event):
+        currentSashPosition = self.GetSashPosition()
+        self.__configItem.WriteIntegerValue(currentSashPosition)
+
+    def SetSubWindows(self,window1,window2,verticalSplit):
+        window1.Reparent(self)
+        window2.Reparent(self)
+
+        sashPosition = self.__configItem.ReadIntegerValue()
+
+        if (verticalSplit):
+            self.SplitVertically(window1,window2,sashPosition)
+        else:
+            self.SplitHorizontally(window1,window2,sashPosition)
+
+    def SetConfigItem(self,configItem):
+        self.__configItem = configItem
