@@ -587,3 +587,264 @@ class ConfigSplitterWindow(wx.SplitterWindow):
 
     def SetConfigItem(self,configItem):
         self.__configItem = configItem
+
+class ArrayFileDropTarget(wx.FileDropTarget):
+    def __init__(self, text_ctrl, save_callback):
+        super().__init__()
+        self.text_ctrl = text_ctrl
+        self.save_callback = save_callback
+
+    def OnDropFiles(self, x, y, filenames):
+        if filenames:
+            self.text_ctrl.SetValue(filenames[0])
+            if self.save_callback:
+                self.save_callback()
+            return True
+        return False
+
+class ConfigArrayEditorPanel(wx.Panel):
+    def __init__(self, parent, configFile, rootPath, itemPath, title=""):
+        super().__init__(parent, wx.ID_ANY)
+        
+        self.configFile = configFile
+        self.rootPath = rootPath
+        self.itemPath = itemPath
+        
+        self.textCtrls = []
+        self.selectedCtrl = None
+        
+        self.InitUI(title)
+        self.LoadData()
+
+    def InitUI(self, title):
+        mainSizer = wx.BoxSizer(wx.VERTICAL)
+        
+        if title:
+            titleLabel = wx.StaticText(self, label=title)
+            font = titleLabel.GetFont()
+            font.SetWeight(wx.FONTWEIGHT_BOLD)
+            titleLabel.SetFont(font)
+            mainSizer.Add(titleLabel, 0, wx.ALL, 5)
+            
+        contentSizer = wx.BoxSizer(wx.HORIZONTAL)
+        
+        # Left side: scrolled window for the list of text controls
+        self.scrollPanel = wx.ScrolledWindow(self, wx.ID_ANY, style=wx.VSCROLL | wx.BORDER_SUNKEN)
+        self.scrollPanel.SetScrollRate(5, 5)
+        self.scrollPanel.SetBackgroundColour(wx.SystemSettings.GetColour(wx.SYS_COLOUR_WINDOW))
+        
+        self.listSizer = wx.BoxSizer(wx.VERTICAL)
+        self.scrollPanel.SetSizer(self.listSizer)
+        
+        contentSizer.Add(self.scrollPanel, 1, wx.EXPAND | wx.ALL, 5)
+        
+        # Right side: control buttons
+        btnSizer = wx.BoxSizer(wx.VERTICAL)
+        self.btnNew = wx.Button(self, label="New")
+        self.btnDelete = wx.Button(self, label="Delete")
+        self.btnMoveUp = wx.Button(self, label="Move Up")
+        self.btnMoveDown = wx.Button(self, label="Move Down")
+        self.btnBrowse = wx.Button(self, label="Browse...")
+        
+        btnSizer.Add(self.btnNew, 0, wx.EXPAND | wx.BOTTOM, 5)
+        btnSizer.Add(self.btnDelete, 0, wx.EXPAND | wx.BOTTOM, 5)
+        btnSizer.Add(self.btnMoveUp, 0, wx.EXPAND | wx.BOTTOM, 5)
+        btnSizer.Add(self.btnMoveDown, 0, wx.EXPAND | wx.BOTTOM, 5)
+        btnSizer.Add(self.btnBrowse, 0, wx.EXPAND | wx.BOTTOM, 5)
+        
+        contentSizer.Add(btnSizer, 0, wx.ALIGN_TOP | wx.ALL, 5)
+        
+        mainSizer.Add(contentSizer, 1, wx.EXPAND | wx.ALL, 0)
+        self.SetSizer(mainSizer)
+        
+        # Bind events
+        self.btnNew.Bind(wx.EVT_BUTTON, self.OnNew)
+        self.btnDelete.Bind(wx.EVT_BUTTON, self.OnDelete)
+        self.btnMoveUp.Bind(wx.EVT_BUTTON, self.OnMoveUp)
+        self.btnMoveDown.Bind(wx.EVT_BUTTON, self.OnMoveDown)
+        self.btnBrowse.Bind(wx.EVT_BUTTON, self.OnBrowse)
+        
+        self.scrollPanel.Bind(wx.EVT_LEFT_DOWN, self.OnScrollPanelClick)
+        
+        self.UpdateButtons()
+
+    def LoadData(self):
+        items = self.configFile.ReadArray(self.rootPath)
+            
+        if items:
+            for item in items:
+                # Accommodate dictionary array formatting per ConfigFile's ReadArray
+                if isinstance(item, dict):
+                    val = item.get(self.itemPath, "")
+                else:
+                    val = str(item)
+                self.AddTextCtrl(val)
+
+    def SaveData(self):
+        new_items = []
+        for ctrl in self.textCtrls:
+            val = ctrl.GetValue().strip()
+            if val:
+                new_items.append(val)
+                
+        # WriteArray handles saving according to self.configFile.autoCommit parameter
+        self.configFile.WriteArray(self.rootPath, self.itemPath, new_items)
+
+    def AddTextCtrl(self, value="", focus=False):
+        container = wx.Panel(self.scrollPanel)
+        container.SetBackgroundColour(wx.SystemSettings.GetColour(wx.SYS_COLOUR_WINDOW))
+        
+        ctrl = wx.TextCtrl(container, value=value, style=wx.BORDER_NONE | wx.TE_PROCESS_ENTER)
+        
+        # Enable drag and drop for paths
+        dt = ArrayFileDropTarget(ctrl, self.SaveData)
+        ctrl.SetDropTarget(dt)
+        
+        ctrl.Bind(wx.EVT_SET_FOCUS, self.OnCtrlFocus)
+        ctrl.Bind(wx.EVT_KILL_FOCUS, self.OnCtrlKillFocus)
+        ctrl.Bind(wx.EVT_TEXT_ENTER, self.OnCtrlEnter)
+        ctrl.Bind(wx.EVT_TEXT, self.OnCtrlText)
+        
+        self.textCtrls.append(ctrl)
+        ctrl.container = container
+        
+        csizer = wx.BoxSizer(wx.HORIZONTAL)
+        csizer.Add(ctrl, 1, wx.EXPAND | wx.ALL, 2)
+        container.SetSizer(csizer)
+        
+        # Click passthrough for the parent container panel
+        container.Bind(wx.EVT_LEFT_DOWN, lambda evt, c=ctrl: self.OnContainerClick(evt, c))
+        
+        self.listSizer.Add(container, 0, wx.EXPAND | wx.BOTTOM, 1)
+        
+        self.scrollPanel.Layout()
+        self.scrollPanel.FitInside()
+        
+        if focus:
+            ctrl.SetFocus()
+            self.SelectCtrl(ctrl)
+            
+        self.UpdateButtons()
+        self.SaveData()
+
+    def OnContainerClick(self, event, ctrl):
+        ctrl.SetFocus()
+        self.SelectCtrl(ctrl)
+        event.Skip()
+
+    def SelectCtrl(self, ctrl):
+        if self.selectedCtrl and self.selectedCtrl != ctrl:
+            try:
+                self.selectedCtrl.container.SetBackgroundColour(wx.SystemSettings.GetColour(wx.SYS_COLOUR_WINDOW))
+                self.selectedCtrl.container.Refresh()
+            except RuntimeError:
+                pass 
+            
+        self.selectedCtrl = ctrl
+        if self.selectedCtrl:
+            self.selectedCtrl.container.SetBackgroundColour(wx.SystemSettings.GetColour(wx.SYS_COLOUR_HIGHLIGHT))
+            self.selectedCtrl.container.Refresh()
+            
+        self.UpdateButtons()
+
+    def OnCtrlFocus(self, event):
+        ctrl = event.GetEventObject()
+        self.SelectCtrl(ctrl)
+        event.Skip()
+
+    def OnCtrlKillFocus(self, event):
+        event.Skip()
+
+    def OnCtrlEnter(self, event):
+        ctrl = event.GetEventObject()
+        idx = self.textCtrls.index(ctrl)
+        if idx == len(self.textCtrls) - 1:
+            self.AddTextCtrl(focus=True)
+        else:
+            self.textCtrls[idx + 1].SetFocus()
+        event.Skip()
+
+    def OnCtrlText(self, event):
+        self.SaveData()
+        event.Skip()
+
+    def OnScrollPanelClick(self, event):
+        self.SelectCtrl(None)
+        self.scrollPanel.SetFocus()
+        event.Skip()
+
+    def OnNew(self, event):
+        self.AddTextCtrl(focus=True)
+
+    def OnDelete(self, event):
+        if not self.selectedCtrl:
+            return
+            
+        idx = self.textCtrls.index(self.selectedCtrl)
+        container = self.selectedCtrl.container
+        
+        self.textCtrls.remove(self.selectedCtrl)
+        self.listSizer.Detach(container)
+        container.Destroy()
+        
+        self.selectedCtrl = None
+        
+        if self.textCtrls:
+            new_idx = min(idx, len(self.textCtrls) - 1)
+            self.textCtrls[new_idx].SetFocus()
+            self.SelectCtrl(self.textCtrls[new_idx])
+            
+        self.scrollPanel.Layout()
+        self.scrollPanel.FitInside()
+        self.UpdateButtons()
+        self.SaveData()
+
+    def OnMoveUp(self, event):
+        if not self.selectedCtrl:
+            return
+            
+        idx = self.textCtrls.index(self.selectedCtrl)
+        if idx > 0:
+            val1 = self.textCtrls[idx].GetValue()
+            val2 = self.textCtrls[idx - 1].GetValue()
+            
+            self.textCtrls[idx - 1].SetValue(val1)
+            self.textCtrls[idx].SetValue(val2)
+            
+            self.SelectCtrl(self.textCtrls[idx - 1])
+            self.textCtrls[idx - 1].SetFocus()
+            self.SaveData()
+
+    def OnMoveDown(self, event):
+        if not self.selectedCtrl:
+            return
+            
+        idx = self.textCtrls.index(self.selectedCtrl)
+        if idx < len(self.textCtrls) - 1:
+            val1 = self.textCtrls[idx].GetValue()
+            val2 = self.textCtrls[idx + 1].GetValue()
+            
+            self.textCtrls[idx + 1].SetValue(val1)
+            self.textCtrls[idx].SetValue(val2)
+            
+            self.SelectCtrl(self.textCtrls[idx + 1])
+            self.textCtrls[idx + 1].SetFocus()
+            self.SaveData()
+
+    def OnBrowse(self, event):
+        if not self.selectedCtrl:
+            self.AddTextCtrl(focus=True)
+            
+        dlg = wx.DirDialog(self, "Choose a directory:", style=wx.DD_DEFAULT_STYLE | wx.DD_DIR_MUST_EXIST)
+        if dlg.ShowModal() == wx.ID_OK:
+            self.selectedCtrl.SetValue(dlg.GetPath())
+            self.SaveData()
+        dlg.Destroy()
+
+    def UpdateButtons(self):
+        has_sel = self.selectedCtrl is not None
+        idx = self.textCtrls.index(self.selectedCtrl) if has_sel else -1
+        
+        self.btnDelete.Enable(has_sel)
+        self.btnMoveUp.Enable(has_sel and idx > 0)
+        self.btnMoveDown.Enable(has_sel and idx < len(self.textCtrls) - 1)

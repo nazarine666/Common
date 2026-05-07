@@ -28,6 +28,18 @@ class ConfigBookDialog(wx.Dialog):
 
 		return result
 
+	def AddCustomConfigPanel(self,section,label,panel,options=None):
+		book = self.GetConfigBook()
+		result =  book.AddCustomConfigPanel(section,label,panel,options)
+		if (not result):
+			return result
+		
+		book.InvalidateBestSize()
+		self.GetSizer().Layout()
+		self.Fit()
+
+		return result
+
 
 	def ShowModal(self):
 		configBook = self.GetConfigBook()

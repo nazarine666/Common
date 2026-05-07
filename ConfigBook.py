@@ -18,3 +18,15 @@ class ConfigBook(wx.Notebook):
 
 		ctrl = page.AddConfigItem(label,configItem,options)
 		return ctrl
+
+	def AddCustomConfigPanel(self,section,label,panel,options=None):
+		sectionKey = section.lower()
+		if (sectionKey in self.__pages):
+			return False
+		
+		page = panel
+		page.Reparent(self)
+		self.AddPage(page,section)
+		self.__pages[sectionKey] = page
+
+		return True
