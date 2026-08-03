@@ -147,7 +147,8 @@ class GridListCtrl(wx.grid.Grid):
 
 	def _OnGridCellRightClick(self, event):
 		row = event.GetRow()
-		self.SelectRow(row)
+		if not self.IsSelected(row):
+			self.SelectRow(row)
 		list_event = wx.ListEvent(wx.wxEVT_LIST_ITEM_RIGHT_CLICK, self.GetId())
 		list_event.SetEventObject(self)
 		list_event.SetIndex(row)
