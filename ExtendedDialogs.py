@@ -555,7 +555,6 @@ class ConfigSplitterWindow(wx.SplitterWindow):
             return
         currentSashPosition = self.GetSashPosition()
         self.__configItem.WriteIntegerValue(currentSashPosition)
-        print('Sash position changed to %d' % (currentSashPosition))
 
     def SetSubWindowsVerticalSplit(self,window1,window2):
         self.SetSubWindows(window1,window2,True)
@@ -570,14 +569,12 @@ class ConfigSplitterWindow(wx.SplitterWindow):
         sashPosition = self.__configItem.ReadIntegerValue()
         if sashPosition is None:
             sashPosition = 0
-        print('Sash position read from config: %d' % (sashPosition))
 
         if (verticalSplit):
             self.SplitVertically(window1,window2,sashPosition)
         else:
             self.SplitHorizontally(window1,window2,sashPosition)
 
-        print('Sash position set to %d' % (self.GetSashPosition()))
 
         def MakeReady():
             self.SetSashPosition(sashPosition)
