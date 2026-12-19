@@ -5,7 +5,6 @@ import ConfigFile
 class DisplayClass(object):
 	def __init__(self):
 		DEBUG_ENTRY()
-		self.message = 'shaun'
 		DEBUG_LEAVE()
 
 	def Display(self):
